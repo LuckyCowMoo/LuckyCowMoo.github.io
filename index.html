@@ -175,6 +175,7 @@
       }
 
       .fire-video-frame {
+        position: relative;
         width: 100%;
         aspect-ratio: 16 / 9;
         border-radius: 14px;
@@ -191,22 +192,39 @@
         display: block;
       }
 
-      .fire-audio-bar {
-        display: flex;
-        align-items: center;
-        gap: 0.9rem;
-        margin-top: 0.75rem;
-        padding: 0.5rem 0.9rem;
-        border-radius: 999px;
-        border: 1px solid rgba(255, 177, 153, 0.26);
-        background: rgba(20, 7, 5, 0.72);
+      .fire-seek-bar {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        padding: 1.4rem 0.85rem 0.6rem;
+        background: linear-gradient(transparent, rgba(10, 4, 3, 0.82));
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s ease;
+      }
+
+      .fire-video-frame:hover .fire-seek-bar,
+      .fire-video-frame:focus-within .fire-seek-bar,
+      .fire-seek-bar.is-seeking {
+        opacity: 1;
+        pointer-events: auto;
+      }
+
+      .fire-seek-slider {
+        width: 100%;
+        margin: 0;
+        display: block;
+        accent-color: #ff7a3d;
+        cursor: pointer;
       }
 
       .fire-mute-btn {
         display: inline-flex;
         align-items: center;
         gap: 0.45rem;
-        padding: 0.35rem 0.8rem;
+        margin-left: auto;
+        padding: 0.35rem 0.85rem;
         border-radius: 999px;
         border: 1px solid rgba(255, 177, 153, 0.34);
         background: rgba(255, 98, 24, 0.16);
@@ -228,23 +246,6 @@
         width: 16px;
         height: 16px;
         display: block;
-      }
-
-      .fire-volume-wrap {
-        display: flex;
-        align-items: center;
-        gap: 0.6rem;
-        flex: 1;
-        min-width: 0;
-        color: #f0d2c4;
-        font-size: 0.88rem;
-      }
-
-      .fire-volume-slider {
-        flex: 1;
-        min-width: 0;
-        accent-color: #ff7a3d;
-        cursor: pointer;
       }
 
       .theme-type {
@@ -342,16 +343,9 @@
             <div class="fire-copy">
               <h2>Fire-vs-Fire</h2>
               <p class="desc">Fire-vs-Fire was my final year undergraduate project, however I continue to develop it today. It is a universal, generative AI blocker that automatically runs a forensic investigation of every image and every section of text you encounter in your browser. The extension runs locally on your own computer, even on low-end consumer laptops, Fire vs Fire is open source and modular, it is built with the intention of consistent model updates from myself, and also to give users the power to develop their own classifiers should they choose to do so.</p>
-              <p class="links">
+              <div class="links">
                 <a href="https://github.com/LuckyCowMoo/Fire-vs-Fire" target="_blank" rel="noopener noreferrer">GitHub repository</a>
                 <a href="fire-vs-fire-paper.pdf" target="_blank" rel="noopener noreferrer">Full 25,000-word project</a>
-              </p>
-            </div>
-            <div class="fire-media">
-              <div class="fire-video-frame">
-                <div id="fire-yt-player"></div>
-              </div>
-              <div class="fire-audio-bar">
                 <button type="button" id="fire-mute-btn" class="fire-mute-btn" aria-pressed="true">
                   <svg id="fire-mute-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
@@ -360,10 +354,14 @@
                   </svg>
                   <span id="fire-mute-label">Unmute</span>
                 </button>
-                <label class="fire-volume-wrap" for="fire-volume-slider">
-                  <span>Volume</span>
-                  <input id="fire-volume-slider" class="fire-volume-slider" type="range" min="0" max="100" value="80" aria-label="Video volume" />
-                </label>
+              </div>
+            </div>
+            <div class="fire-media">
+              <div class="fire-video-frame">
+                <div id="fire-yt-player"></div>
+                <div id="fire-seek-bar" class="fire-seek-bar">
+                  <input id="fire-seek-slider" class="fire-seek-slider" type="range" min="0" max="1000" value="0" aria-label="Video position" />
+                </div>
               </div>
             </div>
           </div>
@@ -599,13 +597,14 @@
         const muteBtn = document.getElementById('fire-mute-btn');
         const muteIcon = document.getElementById('fire-mute-icon');
         const muteLabel = document.getElementById('fire-mute-label');
-        const slider = document.getElementById('fire-volume-slider');
-        if (!muteBtn || !muteIcon || !muteLabel || !slider) return;
+        const seekBar = document.getElementById('fire-seek-bar');
+        const seekSlider = document.getElementById('fire-seek-slider');
+        if (!muteBtn || !muteIcon || !muteLabel || !seekBar || !seekSlider) return;
 
         let player = null;
         let isReady = false;
         let isMuted = true;
-        let lastVolume = Number(slider.value) || 80;
+        let isSeeking = false;
 
         const mutedSvg = '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line>';
         const unmutedSvg = '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>';
@@ -622,9 +621,7 @@
           if (isMuted) {
             player.mute();
           } else {
-            const vol = Math.max(1, Number(slider.value) || lastVolume || 80);
-            slider.value = String(vol);
-            player.setVolume(vol);
+            player.setVolume(100);
             player.unMute();
           }
         }
@@ -634,21 +631,44 @@
           applyAudioState();
         });
 
-        slider.addEventListener('input', () => {
-          const val = Number(slider.value);
-          if (val > 0) {
-            lastVolume = val;
-            isMuted = false;
-          } else {
-            isMuted = true;
+        function syncSeekFromPlayer() {
+          if (!player || !isReady || isSeeking) return;
+          if (typeof player.getDuration !== 'function' || typeof player.getCurrentTime !== 'function') return;
+          const dur = player.getDuration();
+          if (dur > 0) {
+            const pos = Math.max(0, Math.min(1000, Math.round((player.getCurrentTime() / dur) * 1000)));
+            seekSlider.value = String(pos);
           }
-          renderAudioUi();
-          if (player && isReady) {
-            player.setVolume(val);
-            if (isMuted) player.mute();
-            else player.unMute();
+        }
+
+        seekSlider.addEventListener('pointerdown', () => {
+          isSeeking = true;
+          seekBar.classList.add('is-seeking');
+        });
+
+        seekSlider.addEventListener('input', () => {
+          if (!player || !isReady || typeof player.getDuration !== 'function') return;
+          const dur = player.getDuration();
+          if (dur > 0) {
+            player.seekTo((Number(seekSlider.value) / 1000) * dur, false);
           }
         });
+
+        function finishSeek() {
+          if (!isSeeking) return;
+          isSeeking = false;
+          seekBar.classList.remove('is-seeking');
+          if (player && isReady && typeof player.getDuration === 'function') {
+            const dur = player.getDuration();
+            if (dur > 0) {
+              player.seekTo((Number(seekSlider.value) / 1000) * dur, true);
+            }
+          }
+        }
+
+        seekSlider.addEventListener('change', finishSeek);
+        window.addEventListener('pointerup', finishSeek);
+        setInterval(syncSeekFromPlayer, 200);
 
         function createPlayer() {
           if (player || !window.YT || !window.YT.Player) return;
@@ -671,7 +691,7 @@
               onReady: function (e) {
                 isReady = true;
                 e.target.playVideo();
-                e.target.setVolume(Number(slider.value) || 80);
+                e.target.setVolume(100);
                 applyAudioState();
               },
               onStateChange: function (e) {

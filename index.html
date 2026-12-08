@@ -220,31 +220,34 @@
       }
 
       .fire-mute-btn {
+        position: absolute;
+        top: 0.75rem;
+        right: 0.75rem;
+        z-index: 2;
+        width: 40px;
+        height: 40px;
+        padding: 0;
         display: inline-flex;
         align-items: center;
-        gap: 0.45rem;
-        margin-left: auto;
-        padding: 0.35rem 0.85rem;
-        border-radius: 999px;
-        border: 1px solid rgba(255, 177, 153, 0.34);
-        background: rgba(255, 98, 24, 0.16);
+        justify-content: center;
+        border-radius: 50%;
+        border: 1px solid rgba(255, 177, 153, 0.38);
+        background: rgba(20, 7, 5, 0.74);
+        backdrop-filter: blur(6px);
         color: #ffe3d8;
-        font: inherit;
-        font-size: 0.92rem;
-        font-weight: 600;
         cursor: pointer;
-        flex-shrink: 0;
-        transition: background-color 0.18s ease, border-color 0.18s ease;
+        transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
       }
 
       .fire-mute-btn:hover {
-        background: rgba(255, 98, 24, 0.3);
-        border-color: rgba(255, 177, 153, 0.72);
+        background: rgba(255, 98, 24, 0.36);
+        border-color: rgba(255, 177, 153, 0.8);
+        transform: scale(1.06);
       }
 
       .fire-mute-btn svg {
-        width: 16px;
-        height: 16px;
+        width: 18px;
+        height: 18px;
         display: block;
       }
 
@@ -343,22 +346,21 @@
             <div class="fire-copy">
               <h2>Fire-vs-Fire</h2>
               <p class="desc">Fire-vs-Fire was my final year undergraduate project, however I continue to develop it today. It is a universal, generative AI blocker that automatically runs a forensic investigation of every image and every section of text you encounter in your browser. The extension runs locally on your own computer, even on low-end consumer laptops, Fire vs Fire is open source and modular, it is built with the intention of consistent model updates from myself, and also to give users the power to develop their own classifiers should they choose to do so.</p>
-              <div class="links">
+              <p class="links">
                 <a href="https://github.com/LuckyCowMoo/Fire-vs-Fire" target="_blank" rel="noopener noreferrer">GitHub repository</a>
                 <a href="fire-vs-fire-paper.pdf" target="_blank" rel="noopener noreferrer">Full 25,000-word project</a>
-                <button type="button" id="fire-mute-btn" class="fire-mute-btn" aria-pressed="true">
+              </p>
+            </div>
+            <div class="fire-media">
+              <div class="fire-video-frame">
+                <div id="fire-yt-player"></div>
+                <button type="button" id="fire-mute-btn" class="fire-mute-btn" aria-pressed="true" aria-label="Unmute video" title="Unmute">
                   <svg id="fire-mute-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
                     <line x1="23" y1="9" x2="17" y2="15"></line>
                     <line x1="17" y1="9" x2="23" y2="15"></line>
                   </svg>
-                  <span id="fire-mute-label">Unmute</span>
                 </button>
-              </div>
-            </div>
-            <div class="fire-media">
-              <div class="fire-video-frame">
-                <div id="fire-yt-player"></div>
                 <div id="fire-seek-bar" class="fire-seek-bar">
                   <input id="fire-seek-slider" class="fire-seek-slider" type="range" min="0" max="1000" value="0" aria-label="Video position" />
                 </div>
@@ -596,10 +598,9 @@
       (function initFireYouTubeAudio() {
         const muteBtn = document.getElementById('fire-mute-btn');
         const muteIcon = document.getElementById('fire-mute-icon');
-        const muteLabel = document.getElementById('fire-mute-label');
         const seekBar = document.getElementById('fire-seek-bar');
         const seekSlider = document.getElementById('fire-seek-slider');
-        if (!muteBtn || !muteIcon || !muteLabel || !seekBar || !seekSlider) return;
+        if (!muteBtn || !muteIcon || !seekBar || !seekSlider) return;
 
         let player = null;
         let isReady = false;
@@ -611,7 +612,8 @@
 
         function renderAudioUi() {
           muteBtn.setAttribute('aria-pressed', String(isMuted));
-          muteLabel.textContent = isMuted ? 'Unmute' : 'Mute';
+          muteBtn.setAttribute('aria-label', isMuted ? 'Unmute video' : 'Mute video');
+          muteBtn.setAttribute('title', isMuted ? 'Unmute' : 'Mute');
           muteIcon.innerHTML = isMuted ? mutedSvg : unmutedSvg;
         }
 

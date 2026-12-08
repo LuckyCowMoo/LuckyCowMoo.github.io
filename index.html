@@ -124,8 +124,9 @@
         display: inline-block;
         font-family: Fraunces, Palatino, serif;
         font-weight: 560;
-        font-size: clamp(2.85rem, 5.8vw, 4.15rem);
-        line-height: 1.06;
+        font-size: clamp(2.65rem, 5.2vw, 3.85rem);
+        line-height: 1.08;
+        white-space: nowrap;
         color: #ffb199;
         letter-spacing: -0.03em;
       }
@@ -136,16 +137,17 @@
       }
 
       .theme-fire h2.is-fire-animated::selection {
-        color: #fff6d6;
-        -webkit-text-fill-color: #fff6d6;
+        color: #ffc69e;
+        -webkit-text-fill-color: #ffc69e;
         background: rgba(255, 98, 24, 0.45);
       }
 
       .fire-title-canvas {
         position: absolute;
-        inset: 0;
-        width: 100%;
-        height: 100%;
+        top: -14px;
+        left: -24px;
+        width: calc(100% + 48px);
+        height: calc(100% + 28px);
         pointer-events: none;
         display: block;
       }
@@ -371,14 +373,7 @@
             </div>
             <div class="fire-media">
               <div class="fire-video-frame">
-                <iframe
-                  id="fire-yt-player"
-                  src="https://www.youtube.com/embed/ffUaUoMRYms?enablejsapi=1&autoplay=1&mute=1&controls=0&playsinline=1&rel=0&loop=1&playlist=ffUaUoMRYms&modestbranding=1&iv_load_policy=3&disablekb=1"
-                  title="Fire-vs-Fire promotional video"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                  referrerpolicy="strict-origin-when-cross-origin"
-                  allowfullscreen
-                ></iframe>
+                <div id="fire-yt-player"></div>
               </div>
               <div class="fire-audio-bar">
                 <button type="button" id="fire-mute-btn" class="fire-mute-btn" aria-pressed="true">
@@ -628,13 +623,24 @@
         if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         const heading = document.getElementById('fire-title');
         const canvas = document.getElementById('fire-title-canvas');
-        if (!heading || !canvas) return;
+        const section = heading && heading.closest('.theme-fire');
+        if (!heading || !canvas || !section) return;
         const ctx = canvas.getContext('2d');
         if (!ctx) return;
 
-        const simW = 180;
-        const simH = 48;
-        const heat = new Float32Array(simW * simH);
+        const padX = 24;
+        const padY = 14;
+        const simW = 220;
+        const simH = 64;
+        const total = simW * simH;
+
+        let heat = new Float32Array(total);
+        let heatNext = new Float32Array(total);
+        let vx = new Float32Array(total);
+        let vy = new Float32Array(total);
+        let vxNext = new Float32Array(total);
+        let vyNext = new Float32Array(total);
+
         const offscreen = document.createElement('canvas');
         offscreen.width = simW;
         offscreen.height = simH;
@@ -645,12 +651,11 @@
 
         const palette = new Uint8ClampedArray(256 * 3);
         const stops = [
-          [0, 118, 22, 6],
-          [55, 198, 48, 8],
-          [120, 245, 108, 12],
-          [185, 255, 188, 54],
-          [235, 255, 236, 156],
-          [255, 255, 250, 226]
+          [0, 74, 21, 11],
+          [60, 128, 38, 18],
+          [130, 188, 72, 32],
+          [200, 232, 126, 68],
+          [255, 255, 198, 158]
         ];
         for (let i = 0; i < 256; i++) {
           let s0 = stops[0];
@@ -669,32 +674,138 @@
           palette[i * 3 + 2] = Math.round(s0[3] + (s1[3] - s0[3]) * t);
         }
 
+        function sampleBilinear(field, x, y) {
+          const cx = x < 0 ? 0 : x > simW - 1.001 ? simW - 1.001 : x;
+          const cy = y < 0 ? 0 : y > simH - 1.001 ? simH - 1.001 : y;
+          const x0 = cx | 0;
+          const y0 = cy | 0;
+          const fx = cx - x0;
+          const fy = cy - y0;
+          const row0 = y0 * simW + x0;
+          const row1 = row0 + simW;
+          const a = field[row0] + (field[row0 + 1] - field[row0]) * fx;
+          const b = field[row1] + (field[row1 + 1] - field[row1]) * fx;
+          return a + (b - a) * fy;
+        }
+
+        let cssW = 1;
+        let cssH = 1;
+        let dpr = 1;
+        let fontSpec = '';
+        let letterSpacing = '-0.03em';
+        let baselineY = 0;
+
+        let prevClientX = null;
+        let prevClientY = null;
+        let pendingImpulseX = 0;
+        let pendingImpulseY = 0;
+        let mouseGridX = simW * 0.5;
+        let mouseGridY = simH * 0.5;
+        let mouseActive = false;
+
+        section.addEventListener('pointermove', (e) => {
+          const rect = canvas.getBoundingClientRect();
+          if (rect.width <= 0 || rect.height <= 0) return;
+          const gx = ((e.clientX - rect.left) / rect.width) * simW;
+          const gy = ((e.clientY - rect.top) / rect.height) * simH;
+          if (prevClientX !== null && prevClientY !== null) {
+            const dx = ((e.clientX - prevClientX) / rect.width) * simW;
+            const dy = ((e.clientY - prevClientY) / rect.height) * simH;
+            pendingImpulseX += Math.max(-4.5, Math.min(4.5, dx * 0.85));
+            pendingImpulseY += Math.max(-4.5, Math.min(4.5, dy * 0.85));
+          }
+          prevClientX = e.clientX;
+          prevClientY = e.clientY;
+          mouseGridX = gx;
+          mouseGridY = gy;
+          mouseActive = true;
+        });
+
+        section.addEventListener('pointerleave', () => {
+          prevClientX = null;
+          prevClientY = null;
+          mouseActive = false;
+        });
+
         let tick = 0;
         function stepFire() {
-          tick += 0.14;
-          const baseRow = (simH - 1) * simW;
+          tick += 0.095;
+
+          // Inject flickering discrete flame plumes along bottom rows
           for (let x = 0; x < simW; x++) {
-            const wave = Math.sin(x * 0.16 + tick * 1.4) * 28 + Math.cos(x * 0.07 - tick * 0.9) * 22;
-            const coal = 188 + wave + (Math.random() - 0.35) * 85;
-            heat[baseRow + x] = Math.max(115, Math.min(255, coal));
+            const plume1 = Math.sin(x * 0.21 + tick * 1.7);
+            const plume2 = Math.cos(x * 0.37 - tick * 2.3);
+            const plume3 = Math.sin(x * 0.11 + tick * 0.9);
+            const flicker = Math.max(0, 0.52 + plume1 * 0.26 + plume2 * 0.22 + plume3 * 0.18 + (Math.random() - 0.45) * 0.42);
+            const idx1 = (simH - 1) * simW + x;
+            const idx2 = (simH - 2) * simW + x;
+            heat[idx1] = Math.min(1, flicker * 1.15);
+            heat[idx2] = Math.max(heat[idx2], Math.min(1, flicker * 0.92));
+            vy[idx1] -= 0.45 + flicker * 0.45;
           }
+
+          // Apply mouse wafting velocity near the title
+          if (mouseActive && (Math.abs(pendingImpulseX) > 0.01 || Math.abs(pendingImpulseY) > 0.01)) {
+            const radX = 34;
+            const radY = 26;
+            const xMin = Math.max(0, Math.floor(mouseGridX - radX));
+            const xMax = Math.min(simW - 1, Math.ceil(mouseGridX + radX));
+            const yMin = Math.max(0, Math.floor(mouseGridY - radY));
+            const yMax = Math.min(simH - 1, Math.ceil(mouseGridY + radY));
+            for (let y = yMin; y <= yMax; y++) {
+              const dy = (y - mouseGridY) / radY;
+              for (let x = xMin; x <= xMax; x++) {
+                const dx = (x - mouseGridX) / radX;
+                const dist2 = dx * dx + dy * dy;
+                if (dist2 < 1) {
+                  const falloff = (1 - dist2) * (1 - dist2);
+                  const idx = y * simW + x;
+                  vx[idx] += pendingImpulseX * falloff * 1.35;
+                  vy[idx] += pendingImpulseY * falloff * 1.35;
+                  heat[idx] = Math.min(1, heat[idx] + falloff * 0.14);
+                }
+              }
+            }
+          }
+          pendingImpulseX *= 0.35;
+          pendingImpulseY *= 0.35;
+
+          // Buoyancy + procedural curl turbulence
           for (let y = 0; y < simH - 1; y++) {
             const row = y * simW;
-            const below = (y + 1) * simW;
-            const below2 = Math.min(simH - 1, y + 2) * simW;
-            const wind = Math.sin(tick * 0.8 + y * 0.22) * 0.45;
             for (let x = 0; x < simW; x++) {
-              const xl = x > 0 ? x - 1 : 0;
-              const xr = x < simW - 1 ? x + 1 : simW - 1;
-              const sx = Math.max(0, Math.min(simW - 1, Math.round(x + wind)));
-              const avg = (heat[below + xl] + heat[below + sx] * 1.35 + heat[below + xr] + heat[below2 + x] * 0.9) / 4.25;
-              const cool = 2.1 + Math.random() * 3.1;
-              heat[row + x] = Math.max(0, avg - cool);
+              const i = row + x;
+              const h = heat[i];
+              const curlA = Math.sin(x * 0.14 + tick * 1.5 + y * 0.17);
+              const curlB = Math.cos(y * 0.22 - tick * 1.9 + x * 0.09);
+              vx[i] = vx[i] * 0.92 + (curlA * 0.095 + curlB * 0.065) * (0.35 + h);
+              vy[i] = vy[i] * 0.91 - h * 0.24 - 0.045 + curlB * 0.045;
             }
           }
 
-          for (let i = 0; i < simW * simH; i++) {
-            const v = Math.max(0, Math.min(255, Math.floor(heat[i])));
+          // Semi-Lagrangian advection for velocity and heat
+          for (let y = 0; y < simH; y++) {
+            const row = y * simW;
+            for (let x = 0; x < simW; x++) {
+              const i = row + x;
+              const sx = x - vx[i] * 1.15;
+              const sy = y - vy[i] * 1.15;
+              vxNext[i] = sampleBilinear(vx, sx, sy) * 0.95;
+              vyNext[i] = sampleBilinear(vy, sx, sy) * 0.95;
+              const advHeat = sampleBilinear(heat, sx, sy);
+              const heightRatio = 1 - y / simH;
+              const cool = 0.007 + heightRatio * 0.017 + Math.sin(x * 0.31 - tick * 2.2 + y * 0.19) * 0.004;
+              heatNext[i] = Math.max(0, Math.min(1, advHeat * 0.982 - cool));
+            }
+          }
+
+          let tmp = heat; heat = heatNext; heatNext = tmp;
+          tmp = vx; vx = vxNext; vxNext = tmp;
+          tmp = vy; vy = vyNext; vyNext = tmp;
+
+          for (let i = 0; i < total; i++) {
+            const shaped = Math.pow(heat[i], 0.85);
+            const v = Math.max(0, Math.min(255, (shaped * 255) | 0));
             const p = i * 4;
             const c = v * 3;
             pixels[p] = palette[c];
@@ -705,23 +816,16 @@
           offCtx.putImageData(imgData, 0, 0);
         }
 
-        for (let i = 0; i < 45; i++) stepFire();
-
-        let cssW = 1;
-        let cssH = 1;
-        let dpr = 1;
-        let fontSpec = '';
-        let letterSpacing = '-0.03em';
-        let baselineY = 0;
-
         function syncMetrics() {
           const rect = heading.getBoundingClientRect();
           const style = getComputedStyle(heading);
           dpr = Math.min(window.devicePixelRatio || 1, 2);
           cssW = Math.max(1, rect.width);
           cssH = Math.max(1, rect.height);
-          canvas.width = Math.round(cssW * dpr);
-          canvas.height = Math.round(cssH * dpr);
+          const totalW = cssW + padX * 2;
+          const totalH = cssH + padY * 2;
+          canvas.width = Math.round(totalW * dpr);
+          canvas.height = Math.round(totalH * dpr);
           fontSpec = style.font || `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
           letterSpacing = style.letterSpacing || '-0.03em';
 
@@ -732,13 +836,17 @@
           baselineY = (cssH + (m.actualBoundingBoxAscent || cssH * 0.72) - (m.actualBoundingBoxDescent || cssH * 0.16)) / 2;
         }
 
+        for (let i = 0; i < 60; i++) stepFire();
+
         function drawTitleFrame() {
           stepFire();
+          const totalW = cssW + padX * 2;
+          const totalH = cssH + padY * 2;
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-          ctx.clearRect(0, 0, cssW, cssH);
+          ctx.clearRect(0, 0, totalW, totalH);
           ctx.globalCompositeOperation = 'source-over';
           ctx.imageSmoothingEnabled = true;
-          ctx.drawImage(offscreen, 0, 0, cssW, cssH);
+          ctx.drawImage(offscreen, 0, 0, totalW, totalH);
 
           ctx.globalCompositeOperation = 'destination-in';
           ctx.font = fontSpec;
@@ -746,7 +854,7 @@
           ctx.textBaseline = 'alphabetic';
           if ('letterSpacing' in ctx) ctx.letterSpacing = letterSpacing;
           ctx.fillStyle = '#ffffff';
-          ctx.fillText('Fire-vs-Fire', 0, baselineY);
+          ctx.fillText('Fire-vs-Fire', padX, padY + baselineY);
           ctx.globalCompositeOperation = 'source-over';
         }
 
@@ -807,6 +915,7 @@
         if (!muteBtn || !muteIcon || !muteLabel || !slider) return;
 
         let player = null;
+        let isReady = false;
         let isMuted = true;
         let lastVolume = Number(slider.value) || 80;
 
@@ -820,16 +929,16 @@
         }
 
         function applyAudioState() {
-          if (!player) return;
+          renderAudioUi();
+          if (!player || !isReady) return;
           if (isMuted) {
-            if (typeof player.mute === 'function') player.mute();
+            player.mute();
           } else {
             const vol = Math.max(1, Number(slider.value) || lastVolume || 80);
             slider.value = String(vol);
-            if (typeof player.setVolume === 'function') player.setVolume(vol);
-            if (typeof player.unMute === 'function') player.unMute();
+            player.setVolume(vol);
+            player.unMute();
           }
-          renderAudioUi();
         }
 
         muteBtn.addEventListener('click', () => {
@@ -845,30 +954,60 @@
           } else {
             isMuted = true;
           }
-          if (player) {
-            if (typeof player.setVolume === 'function') player.setVolume(val);
-            if (isMuted && typeof player.mute === 'function') player.mute();
-            if (!isMuted && typeof player.unMute === 'function') player.unMute();
-          }
           renderAudioUi();
+          if (player && isReady) {
+            player.setVolume(val);
+            if (isMuted) player.mute();
+            else player.unMute();
+          }
         });
+
+        function createPlayer() {
+          if (player || !window.YT || !window.YT.Player) return;
+          player = new window.YT.Player('fire-yt-player', {
+            videoId: 'ffUaUoMRYms',
+            playerVars: {
+              autoplay: 1,
+              mute: 1,
+              controls: 0,
+              playsinline: 1,
+              rel: 0,
+              loop: 1,
+              playlist: 'ffUaUoMRYms',
+              modestbranding: 1,
+              iv_load_policy: 3,
+              disablekb: 1,
+              origin: window.location.origin
+            },
+            events: {
+              onReady: function (e) {
+                isReady = true;
+                e.target.playVideo();
+                e.target.setVolume(Number(slider.value) || 80);
+                applyAudioState();
+              },
+              onStateChange: function (e) {
+                if (window.YT && e.data === window.YT.PlayerState.ENDED) {
+                  e.target.playVideo();
+                }
+              }
+            }
+          });
+        }
 
         const prevReady = window.onYouTubeIframeAPIReady;
         window.onYouTubeIframeAPIReady = function () {
           if (typeof prevReady === 'function') prevReady();
-          player = new window.YT.Player('fire-yt-player', {
-            events: {
-              onReady: function () {
-                if (typeof player.setVolume === 'function') player.setVolume(Number(slider.value) || 80);
-                applyAudioState();
-              }
-            }
-          });
+          createPlayer();
         };
 
-        const tag = document.createElement('script');
-        tag.src = 'https://www.youtube.com/iframe_api';
-        document.head.appendChild(tag);
+        if (window.YT && window.YT.Player) {
+          createPlayer();
+        } else {
+          const tag = document.createElement('script');
+          tag.src = 'https://www.youtube.com/iframe_api';
+          document.head.appendChild(tag);
+        }
       })();
     </script>
   </body>

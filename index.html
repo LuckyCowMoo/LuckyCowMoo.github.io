@@ -109,22 +109,45 @@
       .theme-fire .wrap {
         position: relative;
         z-index: 1;
-        width: min(68rem, calc(100% - 2.4rem));
+        width: min(86rem, calc(100% - 2.4rem));
       }
 
       .fire-grid {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+        grid-template-columns: minmax(0, 31.5rem) minmax(0, 1fr);
         gap: 2.5rem;
         align-items: center;
       }
 
       .theme-fire h2 {
+        position: relative;
+        display: inline-block;
         font-family: Fraunces, Palatino, serif;
         font-weight: 560;
-        font-size: clamp(2.1rem, 4.4vw, 2.85rem);
+        font-size: clamp(2.85rem, 5.8vw, 4.15rem);
+        line-height: 1.06;
         color: #ffb199;
         letter-spacing: -0.03em;
+      }
+
+      .theme-fire h2.is-fire-animated {
+        color: transparent;
+        -webkit-text-fill-color: transparent;
+      }
+
+      .theme-fire h2.is-fire-animated::selection {
+        color: #fff6d6;
+        -webkit-text-fill-color: #fff6d6;
+        background: rgba(255, 98, 24, 0.45);
+      }
+
+      .fire-title-canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        display: block;
       }
 
       .theme-fire .desc { color: #f0d2c4; }
@@ -188,6 +211,62 @@
         height: 100%;
         border: 0;
         display: block;
+      }
+
+      .fire-audio-bar {
+        display: flex;
+        align-items: center;
+        gap: 0.9rem;
+        margin-top: 0.75rem;
+        padding: 0.5rem 0.9rem;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 177, 153, 0.26);
+        background: rgba(20, 7, 5, 0.72);
+      }
+
+      .fire-mute-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        padding: 0.35rem 0.8rem;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 177, 153, 0.34);
+        background: rgba(255, 98, 24, 0.16);
+        color: #ffe3d8;
+        font: inherit;
+        font-size: 0.92rem;
+        font-weight: 600;
+        cursor: pointer;
+        flex-shrink: 0;
+        transition: background-color 0.18s ease, border-color 0.18s ease;
+      }
+
+      .fire-mute-btn:hover {
+        background: rgba(255, 98, 24, 0.3);
+        border-color: rgba(255, 177, 153, 0.72);
+      }
+
+      .fire-mute-btn svg {
+        width: 16px;
+        height: 16px;
+        display: block;
+      }
+
+      .fire-volume-wrap {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        flex: 1;
+        min-width: 0;
+        color: #f0d2c4;
+        font-size: 0.88rem;
+      }
+
+      .fire-volume-slider {
+        flex: 1;
+        min-width: 0;
+        accent-color: #ff7a3d;
+        cursor: pointer;
       }
 
       .theme-type {
@@ -283,7 +362,7 @@
         <div class="wrap">
           <div class="fire-grid">
             <div class="fire-copy">
-              <h2>Fire-vs-Fire</h2>
+              <h2 id="fire-title">Fire-vs-Fire<canvas id="fire-title-canvas" class="fire-title-canvas" aria-hidden="true"></canvas></h2>
               <p class="desc">Fire-vs-Fire was my final year undergraduate project, however I continue to develop it today. It is a universal, generative AI blocker that automatically runs a forensic investigation of every image and every section of text you encounter in your browser. The extension runs locally on your own computer, even on low-end consumer laptops, Fire vs Fire is open source and modular, it is built with the intention of consistent model updates from myself, and also to give users the power to develop their own classifiers should they choose to do so.</p>
               <p class="links">
                 <a href="https://github.com/LuckyCowMoo/Fire-vs-Fire" target="_blank" rel="noopener noreferrer">GitHub repository</a>
@@ -293,12 +372,27 @@
             <div class="fire-media">
               <div class="fire-video-frame">
                 <iframe
-                  src="https://www.youtube.com/embed/ffUaUoMRYms?autoplay=1&mute=1&playsinline=1&rel=0&loop=1&playlist=ffUaUoMRYms"
+                  id="fire-yt-player"
+                  src="https://www.youtube.com/embed/ffUaUoMRYms?enablejsapi=1&autoplay=1&mute=1&controls=0&playsinline=1&rel=0&loop=1&playlist=ffUaUoMRYms&modestbranding=1&iv_load_policy=3&disablekb=1"
                   title="Fire-vs-Fire promotional video"
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                   referrerpolicy="strict-origin-when-cross-origin"
                   allowfullscreen
                 ></iframe>
+              </div>
+              <div class="fire-audio-bar">
+                <button type="button" id="fire-mute-btn" class="fire-mute-btn" aria-pressed="true">
+                  <svg id="fire-mute-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                    <line x1="23" y1="9" x2="17" y2="15"></line>
+                    <line x1="17" y1="9" x2="23" y2="15"></line>
+                  </svg>
+                  <span id="fire-mute-label">Unmute</span>
+                </button>
+                <label class="fire-volume-wrap" for="fire-volume-slider">
+                  <span>Volume</span>
+                  <input id="fire-volume-slider" class="fire-volume-slider" type="range" min="0" max="100" value="80" aria-label="Video volume" />
+                </label>
               </div>
             </div>
           </div>
@@ -528,6 +622,253 @@
 
         drawEmbersFrame(false);
         maybeScheduleFrame();
+      })();
+
+      (function initFireTitle() {
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const heading = document.getElementById('fire-title');
+        const canvas = document.getElementById('fire-title-canvas');
+        if (!heading || !canvas) return;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
+        const simW = 180;
+        const simH = 48;
+        const heat = new Float32Array(simW * simH);
+        const offscreen = document.createElement('canvas');
+        offscreen.width = simW;
+        offscreen.height = simH;
+        const offCtx = offscreen.getContext('2d');
+        if (!offCtx) return;
+        const imgData = offCtx.createImageData(simW, simH);
+        const pixels = imgData.data;
+
+        const palette = new Uint8ClampedArray(256 * 3);
+        const stops = [
+          [0, 118, 22, 6],
+          [55, 198, 48, 8],
+          [120, 245, 108, 12],
+          [185, 255, 188, 54],
+          [235, 255, 236, 156],
+          [255, 255, 250, 226]
+        ];
+        for (let i = 0; i < 256; i++) {
+          let s0 = stops[0];
+          let s1 = stops[stops.length - 1];
+          for (let j = 0; j < stops.length - 1; j++) {
+            if (i >= stops[j][0] && i <= stops[j + 1][0]) {
+              s0 = stops[j];
+              s1 = stops[j + 1];
+              break;
+            }
+          }
+          const span = Math.max(1, s1[0] - s0[0]);
+          const t = (i - s0[0]) / span;
+          palette[i * 3] = Math.round(s0[1] + (s1[1] - s0[1]) * t);
+          palette[i * 3 + 1] = Math.round(s0[2] + (s1[2] - s0[2]) * t);
+          palette[i * 3 + 2] = Math.round(s0[3] + (s1[3] - s0[3]) * t);
+        }
+
+        let tick = 0;
+        function stepFire() {
+          tick += 0.14;
+          const baseRow = (simH - 1) * simW;
+          for (let x = 0; x < simW; x++) {
+            const wave = Math.sin(x * 0.16 + tick * 1.4) * 28 + Math.cos(x * 0.07 - tick * 0.9) * 22;
+            const coal = 188 + wave + (Math.random() - 0.35) * 85;
+            heat[baseRow + x] = Math.max(115, Math.min(255, coal));
+          }
+          for (let y = 0; y < simH - 1; y++) {
+            const row = y * simW;
+            const below = (y + 1) * simW;
+            const below2 = Math.min(simH - 1, y + 2) * simW;
+            const wind = Math.sin(tick * 0.8 + y * 0.22) * 0.45;
+            for (let x = 0; x < simW; x++) {
+              const xl = x > 0 ? x - 1 : 0;
+              const xr = x < simW - 1 ? x + 1 : simW - 1;
+              const sx = Math.max(0, Math.min(simW - 1, Math.round(x + wind)));
+              const avg = (heat[below + xl] + heat[below + sx] * 1.35 + heat[below + xr] + heat[below2 + x] * 0.9) / 4.25;
+              const cool = 2.1 + Math.random() * 3.1;
+              heat[row + x] = Math.max(0, avg - cool);
+            }
+          }
+
+          for (let i = 0; i < simW * simH; i++) {
+            const v = Math.max(0, Math.min(255, Math.floor(heat[i])));
+            const p = i * 4;
+            const c = v * 3;
+            pixels[p] = palette[c];
+            pixels[p + 1] = palette[c + 1];
+            pixels[p + 2] = palette[c + 2];
+            pixels[p + 3] = 255;
+          }
+          offCtx.putImageData(imgData, 0, 0);
+        }
+
+        for (let i = 0; i < 45; i++) stepFire();
+
+        let cssW = 1;
+        let cssH = 1;
+        let dpr = 1;
+        let fontSpec = '';
+        let letterSpacing = '-0.03em';
+        let baselineY = 0;
+
+        function syncMetrics() {
+          const rect = heading.getBoundingClientRect();
+          const style = getComputedStyle(heading);
+          dpr = Math.min(window.devicePixelRatio || 1, 2);
+          cssW = Math.max(1, rect.width);
+          cssH = Math.max(1, rect.height);
+          canvas.width = Math.round(cssW * dpr);
+          canvas.height = Math.round(cssH * dpr);
+          fontSpec = style.font || `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+          letterSpacing = style.letterSpacing || '-0.03em';
+
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.font = fontSpec;
+          if ('letterSpacing' in ctx) ctx.letterSpacing = letterSpacing;
+          const m = ctx.measureText('Fire-vs-Fire');
+          baselineY = (cssH + (m.actualBoundingBoxAscent || cssH * 0.72) - (m.actualBoundingBoxDescent || cssH * 0.16)) / 2;
+        }
+
+        function drawTitleFrame() {
+          stepFire();
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.clearRect(0, 0, cssW, cssH);
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.imageSmoothingEnabled = true;
+          ctx.drawImage(offscreen, 0, 0, cssW, cssH);
+
+          ctx.globalCompositeOperation = 'destination-in';
+          ctx.font = fontSpec;
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'alphabetic';
+          if ('letterSpacing' in ctx) ctx.letterSpacing = letterSpacing;
+          ctx.fillStyle = '#ffffff';
+          ctx.fillText('Fire-vs-Fire', 0, baselineY);
+          ctx.globalCompositeOperation = 'source-over';
+        }
+
+        let rafId = null;
+        let inView = true;
+
+        function loop() {
+          rafId = null;
+          if (document.hidden || !inView) return;
+          drawTitleFrame();
+          rafId = requestAnimationFrame(loop);
+        }
+
+        function start() {
+          if (!document.hidden && inView && rafId === null) {
+            rafId = requestAnimationFrame(loop);
+          }
+        }
+
+        const startWhenReady = () => {
+          syncMetrics();
+          drawTitleFrame();
+          heading.classList.add('is-fire-animated');
+          start();
+        };
+
+        if (document.fonts && document.fonts.ready) {
+          document.fonts.ready.then(startWhenReady);
+        } else {
+          startWhenReady();
+        }
+
+        if (typeof ResizeObserver === 'function') {
+          new ResizeObserver(() => {
+            syncMetrics();
+            drawTitleFrame();
+          }).observe(heading);
+        }
+        window.addEventListener('resize', () => {
+          syncMetrics();
+          drawTitleFrame();
+        });
+
+        if (typeof IntersectionObserver === 'function') {
+          new IntersectionObserver((entries) => {
+            inView = entries[0] ? entries[0].isIntersecting : true;
+            start();
+          }, { threshold: 0.02 }).observe(heading);
+        }
+        document.addEventListener('visibilitychange', start);
+      })();
+
+      (function initFireYouTubeAudio() {
+        const muteBtn = document.getElementById('fire-mute-btn');
+        const muteIcon = document.getElementById('fire-mute-icon');
+        const muteLabel = document.getElementById('fire-mute-label');
+        const slider = document.getElementById('fire-volume-slider');
+        if (!muteBtn || !muteIcon || !muteLabel || !slider) return;
+
+        let player = null;
+        let isMuted = true;
+        let lastVolume = Number(slider.value) || 80;
+
+        const mutedSvg = '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line>';
+        const unmutedSvg = '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>';
+
+        function renderAudioUi() {
+          muteBtn.setAttribute('aria-pressed', String(isMuted));
+          muteLabel.textContent = isMuted ? 'Unmute' : 'Mute';
+          muteIcon.innerHTML = isMuted ? mutedSvg : unmutedSvg;
+        }
+
+        function applyAudioState() {
+          if (!player) return;
+          if (isMuted) {
+            if (typeof player.mute === 'function') player.mute();
+          } else {
+            const vol = Math.max(1, Number(slider.value) || lastVolume || 80);
+            slider.value = String(vol);
+            if (typeof player.setVolume === 'function') player.setVolume(vol);
+            if (typeof player.unMute === 'function') player.unMute();
+          }
+          renderAudioUi();
+        }
+
+        muteBtn.addEventListener('click', () => {
+          isMuted = !isMuted;
+          applyAudioState();
+        });
+
+        slider.addEventListener('input', () => {
+          const val = Number(slider.value);
+          if (val > 0) {
+            lastVolume = val;
+            isMuted = false;
+          } else {
+            isMuted = true;
+          }
+          if (player) {
+            if (typeof player.setVolume === 'function') player.setVolume(val);
+            if (isMuted && typeof player.mute === 'function') player.mute();
+            if (!isMuted && typeof player.unMute === 'function') player.unMute();
+          }
+          renderAudioUi();
+        });
+
+        const prevReady = window.onYouTubeIframeAPIReady;
+        window.onYouTubeIframeAPIReady = function () {
+          if (typeof prevReady === 'function') prevReady();
+          player = new window.YT.Player('fire-yt-player', {
+            events: {
+              onReady: function () {
+                if (typeof player.setVolume === 'function') player.setVolume(Number(slider.value) || 80);
+                applyAudioState();
+              }
+            }
+          });
+        };
+
+        const tag = document.createElement('script');
+        tag.src = 'https://www.youtube.com/iframe_api';
+        document.head.appendChild(tag);
       })();
     </script>
   </body>

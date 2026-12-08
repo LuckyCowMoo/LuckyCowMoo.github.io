@@ -175,7 +175,6 @@
       }
 
       .fire-video-frame {
-        position: relative;
         width: 100%;
         aspect-ratio: 16 / 9;
         border-radius: 14px;
@@ -189,65 +188,6 @@
         width: 100%;
         height: 100%;
         border: 0;
-        display: block;
-      }
-
-      .fire-seek-bar {
-        position: absolute;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        padding: 1.4rem 0.85rem 0.6rem;
-        background: linear-gradient(transparent, rgba(10, 4, 3, 0.82));
-        opacity: 0;
-        pointer-events: none;
-        transition: opacity 0.2s ease;
-      }
-
-      .fire-video-frame:hover .fire-seek-bar,
-      .fire-video-frame:focus-within .fire-seek-bar,
-      .fire-seek-bar.is-seeking {
-        opacity: 1;
-        pointer-events: auto;
-      }
-
-      .fire-seek-slider {
-        width: 100%;
-        margin: 0;
-        display: block;
-        accent-color: #ff7a3d;
-        cursor: pointer;
-      }
-
-      .fire-mute-btn {
-        position: absolute;
-        top: 0.75rem;
-        right: 0.75rem;
-        z-index: 2;
-        width: 40px;
-        height: 40px;
-        padding: 0;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        border-radius: 50%;
-        border: 1px solid rgba(255, 177, 153, 0.38);
-        background: rgba(20, 7, 5, 0.74);
-        backdrop-filter: blur(6px);
-        color: #ffe3d8;
-        cursor: pointer;
-        transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
-      }
-
-      .fire-mute-btn:hover {
-        background: rgba(255, 98, 24, 0.36);
-        border-color: rgba(255, 177, 153, 0.8);
-        transform: scale(1.06);
-      }
-
-      .fire-mute-btn svg {
-        width: 18px;
-        height: 18px;
         display: block;
       }
 
@@ -353,17 +293,13 @@
             </div>
             <div class="fire-media">
               <div class="fire-video-frame">
-                <div id="fire-yt-player"></div>
-                <button type="button" id="fire-mute-btn" class="fire-mute-btn" aria-pressed="true" aria-label="Unmute video" title="Unmute">
-                  <svg id="fire-mute-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-                    <line x1="23" y1="9" x2="17" y2="15"></line>
-                    <line x1="17" y1="9" x2="23" y2="15"></line>
-                  </svg>
-                </button>
-                <div id="fire-seek-bar" class="fire-seek-bar">
-                  <input id="fire-seek-slider" class="fire-seek-slider" type="range" min="0" max="1000" value="0" aria-label="Video position" />
-                </div>
+                <iframe
+                  src="https://www.youtube.com/embed/ffUaUoMRYms?autoplay=1&mute=1&playsinline=1&rel=0&loop=1&playlist=ffUaUoMRYms"
+                  title="Fire-vs-Fire promotional video"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  referrerpolicy="strict-origin-when-cross-origin"
+                  allowfullscreen
+                ></iframe>
               </div>
             </div>
           </div>
@@ -593,131 +529,6 @@
 
         drawEmbersFrame(false);
         maybeScheduleFrame();
-      })();
-
-      (function initFireYouTubeAudio() {
-        const muteBtn = document.getElementById('fire-mute-btn');
-        const muteIcon = document.getElementById('fire-mute-icon');
-        const seekBar = document.getElementById('fire-seek-bar');
-        const seekSlider = document.getElementById('fire-seek-slider');
-        if (!muteBtn || !muteIcon || !seekBar || !seekSlider) return;
-
-        let player = null;
-        let isReady = false;
-        let isMuted = true;
-        let isSeeking = false;
-
-        const mutedSvg = '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line>';
-        const unmutedSvg = '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>';
-
-        function renderAudioUi() {
-          muteBtn.setAttribute('aria-pressed', String(isMuted));
-          muteBtn.setAttribute('aria-label', isMuted ? 'Unmute video' : 'Mute video');
-          muteBtn.setAttribute('title', isMuted ? 'Unmute' : 'Mute');
-          muteIcon.innerHTML = isMuted ? mutedSvg : unmutedSvg;
-        }
-
-        function applyAudioState() {
-          renderAudioUi();
-          if (!player || !isReady) return;
-          if (isMuted) {
-            player.mute();
-          } else {
-            player.setVolume(100);
-            player.unMute();
-          }
-        }
-
-        muteBtn.addEventListener('click', () => {
-          isMuted = !isMuted;
-          applyAudioState();
-        });
-
-        function syncSeekFromPlayer() {
-          if (!player || !isReady || isSeeking) return;
-          if (typeof player.getDuration !== 'function' || typeof player.getCurrentTime !== 'function') return;
-          const dur = player.getDuration();
-          if (dur > 0) {
-            const pos = Math.max(0, Math.min(1000, Math.round((player.getCurrentTime() / dur) * 1000)));
-            seekSlider.value = String(pos);
-          }
-        }
-
-        seekSlider.addEventListener('pointerdown', () => {
-          isSeeking = true;
-          seekBar.classList.add('is-seeking');
-        });
-
-        seekSlider.addEventListener('input', () => {
-          if (!player || !isReady || typeof player.getDuration !== 'function') return;
-          const dur = player.getDuration();
-          if (dur > 0) {
-            player.seekTo((Number(seekSlider.value) / 1000) * dur, false);
-          }
-        });
-
-        function finishSeek() {
-          if (!isSeeking) return;
-          isSeeking = false;
-          seekBar.classList.remove('is-seeking');
-          if (player && isReady && typeof player.getDuration === 'function') {
-            const dur = player.getDuration();
-            if (dur > 0) {
-              player.seekTo((Number(seekSlider.value) / 1000) * dur, true);
-            }
-          }
-        }
-
-        seekSlider.addEventListener('change', finishSeek);
-        window.addEventListener('pointerup', finishSeek);
-        setInterval(syncSeekFromPlayer, 200);
-
-        function createPlayer() {
-          if (player || !window.YT || !window.YT.Player) return;
-          player = new window.YT.Player('fire-yt-player', {
-            videoId: 'ffUaUoMRYms',
-            playerVars: {
-              autoplay: 1,
-              mute: 1,
-              controls: 0,
-              playsinline: 1,
-              rel: 0,
-              loop: 1,
-              playlist: 'ffUaUoMRYms',
-              modestbranding: 1,
-              iv_load_policy: 3,
-              disablekb: 1,
-              origin: window.location.origin
-            },
-            events: {
-              onReady: function (e) {
-                isReady = true;
-                e.target.playVideo();
-                e.target.setVolume(100);
-                applyAudioState();
-              },
-              onStateChange: function (e) {
-                if (window.YT && e.data === window.YT.PlayerState.ENDED) {
-                  e.target.playVideo();
-                }
-              }
-            }
-          });
-        }
-
-        const prevReady = window.onYouTubeIframeAPIReady;
-        window.onYouTubeIframeAPIReady = function () {
-          if (typeof prevReady === 'function') prevReady();
-          createPlayer();
-        };
-
-        if (window.YT && window.YT.Player) {
-          createPlayer();
-        } else {
-          const tag = document.createElement('script');
-          tag.src = 'https://www.youtube.com/iframe_api';
-          document.head.appendChild(tag);
-        }
       })();
     </script>
   </body>
